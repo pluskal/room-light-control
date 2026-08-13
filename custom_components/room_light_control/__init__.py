@@ -471,10 +471,16 @@ class Model:
         if old is None:
             return
 
-        if self.matches(old.state, self.SENSOR_ON_STATE) and self.matches(new.state, self.SENSOR_OFF_STATE) and (
-            self.is_active_control() or self.is_blocked()):
-            self.log.debug("The turn off sensor turned to off, so let's try going back to idle.")
-            self.turn_off_sensor_on()
+        if self.matches(old.state, self.SENSOR_ON_STATE) and self.matches(new.state, self.SENSOR_OFF_STATE):
+            if self.is_active_control():
+                self.log.debug("The turn off sensor turned to off, so let's try going back to idle.")
+                self.turn_off_sensor_on()
+            elif self.is_blocked():
+                # turn_off_sensor_on has no transition out of 'blocked' (it only goes
+                # active_control -> idle/blocked), and there is nothing to do: we are
+                # already where that trigger would take us. Firing it here raised
+                # MachineError on every turn-off-sensor release while blocked.
+                self.log.debug("turn_off_sensor_state_change :: already blocked, nothing to do")
 
 
     @callback
